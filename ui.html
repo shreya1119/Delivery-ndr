@@ -1,0 +1,19 @@
+<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Dellivery NDR rescue</title>
+<style>body{font:15px system-ui;margin:0;padding:12px;background:#eef2f0;color:#14251f}main{display:flex;gap:12px;flex-wrap:wrap}section{flex:1;min-width:300px}
+.r{padding:8px;background:#fff;border-bottom:1px solid #ddd;cursor:pointer}.m{background:#fff;padding:8px 12px;margin:6px 0;border-radius:8px;max-width:80%;width:fit-content}.customer{background:#d6f5c9;margin-left:auto}.system{font-size:12px;background:none}</style>
+<h2 id="h">NDR desk</h2><p id="k"></p><main><section id="list"></section><section><div id="chat"></div><input id="t" placeholder="Type a message"><button id="send">Send</button> <button id="take">Take over</button></section></main>
+<script>
+const $=i=>document.getElementById(i),cust=new URLSearchParams(location.search).get('chat');let cur=cust,all=[],tok=cust?'':prompt('Console token');
+const api=async(u,b)=>(await fetch(u,{method:b?'POST':'GET',headers:{'X-Token':tok},body:b&&JSON.stringify(b)})).json();
+function el(p,cls,text){const d=document.createElement('div');d.className=cls;d.textContent=text;p.append(d);return d}
+function show(tl){$('chat').textContent='';tl.forEach(e=>el($('chat'),'m '+e.who,e.text))}
+async function load(){if(cust)return show((await api('/api/chat/'+cust)).timeline);
+ const d=await api('/api/conversations');if(!d.items)return;all=d.items;
+ $('k').textContent=Object.entries(d.metrics).map(x=>x.join(': ').replaceAll('_',' ')).join(' | ');
+ const q=$('f').value.toLowerCase();$('rows').textContent='';
+ all.filter(c=>[c.status,c.brand,c.reason,c.awb,c.lang].join(' ').toLowerCase().includes(q)).slice(-200).reverse().forEach(c=>el($('rows'),'r',`${c.awb} ${c.brand}, ${c.reason}, ${c.status}`).onclick=()=>{cur=c.id;load()});
+ const c=all.find(c=>c.id===cur);if(c){show(c.timeline);el($('chat'),'system','Customer link: '+location.origin+'/?chat='+c.id)}}
+if(cust){$('h').textContent='Dellivery';$('take').remove();$('list').remove()}else{$('list').innerHTML='<input id="f" placeholder="Filter by status, brand, reason"><div id="rows"></div>';$('take').onclick=async()=>{await api(`/api/conversations/${cur}/takeover`,{});load()}}
+$('send').onclick=async()=>{if(!cur||!$('t').value)return;await api(cust?'/api/chat/'+cur:`/api/conversations/${cur}/reply`,{text:$('t').value});$('t').value='';load()};
+load();setInterval(load,5000);
+</script>
