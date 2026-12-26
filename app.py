@@ -1,45 +1,5 @@
 import os,json,uuid,time,hashlib,sqlite3,threading
-from http.server import ThreadingHTTPServer,BaseHTTPRequestHandler
-import agent
-from tms import TMS
-db=sqlite3.connect(os.getenv("DB","ndr.db"),check_same_thread=False)
-db.execute("create table if not exists c(id text primary key,data text)")
-lock=threading.RLock()  # one writer: simple and race-free for a pilot
-convs={i:json.loads(d) for i,d in db.execute("select * from c")}
-def save(c):
-    db.execute("replace into c values(?,?)",(c["id"],json.dumps(c)));db.commit();convs[c["id"]]=c
-def log(c,who,text):
-    if text: c["timeline"].append({"t":time.time(),"who":who,"text":text if who!="customer" else agent.mask(text)})
-def open_conv(ndr,key):
-    with lock:
-        for c in convs.values():
-            if c["ndr"]==ndr["ndr_id"]: return c,[]
-        ph=hashlib.sha256(ndr["customer"]["phone"].encode()).hexdigest()
-        if any(c["ph"]==ph and c["status"]=="opted_out" for c in convs.values()): return None,[]
-        c=dict(id=uuid.uuid4().hex,ndr=ndr["ndr_id"],awb=ndr["awb"],brand=ndr["brand"],reason=ndr["reason_code"],
-            city=ndr["address"]["city"],lang=ndr["customer"].get("preferred_language"),ph=ph,key=key,created=time.time(),timeline=[])
-        if c["lang"] not in agent.L: c["lang"]="en"
-        log(c,"system","NDR "+c["reason"]);m=agent.start(c);log(c,"bot",m);save(c);return c,[m]
-def turn(c,text):
-    with lock:
-        log(c,"customer",text);m=agent.reply(c,text,TMS(c["key"]));log(c,"bot",m)
-        log(c,"system",f"status: {c['status']} {c.get('outcome',{}).get('action','')}");save(c)
-        return [m] if m else []
-def public(c): return {k:v for k,v in c.items() if k not in("key","ph","slots","pending")}
-def metrics():
-    a=list(convs.values());n=len(a) or 1
-    done=[c["resolved"]-c["created"] for c in a if c.get("resolved")]
-    return dict(contacted=len(a),resolved=len(done),rescued_pct=round(100*sum(c["status"]=="rescued" for c in a)/n,1),
-        avg_minutes_to_resolve=round(sum(done)/len(done)/60,1) if done else 0)
-def background():
-    key,wait=os.getenv("TMS_KEY"),int(os.getenv("REMIND_AFTER","1800"));last=0
-    while True:
-        try:
-            if key and time.time()-last>300:
-                last=time.time()
-                for n in list(TMS(key).ndrs())[:int(os.getenv("PILOT_LIMIT","50"))]: open_conv(n,key)
-            with lock:
-                for c in list(convs.values()):
+from 
                     if c["status"]!="waiting" or time.time()-c.get("reminded",c["created"])<wait: continue
                     if "reminded" in c: c["status"]="needs_human"
                     else: c["reminded"]=time.time();log(c,"bot",agent.say(c,"remind"))
@@ -85,4 +45,3 @@ class H(BaseHTTPRequestHandler):
         except Exception as e: s.out({"error":type(e).__name__},502)
 if __name__=="__main__":
     threading.Thread(target=background,daemon=True).start()
-    ThreadingHTTPServer(("0.0.0.0",int(os.getenv("PORT","8000"))),H).serve_forever()
