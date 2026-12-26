@@ -1,4 +1,4 @@
-# Dellivery NDR rescue
+# Delivery NDR rescue
 Live: https://delivery-ndr-shreya.onrender.com
 
 ## Setup
