@@ -1,11 +1,20 @@
 # Dellivery NDR rescue
-Python 3.10+, no dependencies.
+Live: https://delivery-ndr-shreya.onrender.com
 
-    CONSOLE_TOKEN=choose-one EVAL_HOOKS=1 TMS_KEY=your-sandbox-key python3 app.py
-    python3 test.py
-    python3 eval.py sample_conversations.jsonl
+## Setup
+Python 3.10+, no dependencies. Set the variables in .env.example, then run:
+python3 app.py
+Tests: python3 test.py
+Eval: python3 eval.py sample_conversations.jsonl
 
-Console: `/` (asks for the token). Customer chat: `/?chat=<id>` (link shown in the console).
-Env: `PORT`, `DB` (put on a persistent disk), `REMIND_AFTER` seconds, `PILOT_LIMIT`.
-Flow: TMS -> app.py (poll, reminders) -> agent.py (rules) -> tms.py (limit, retry, idempotency) -> TMS.
-Cost per rescue = (hosting + messaging cost) / rescued shipments. Model cost is zero.
+## Test login
+Ops console token: demo-desk-2026
+
+## Feature status
+- Tested live: TMS polling, console, re-attempt write-back, eval start hook
+- Tested only locally with a fake TMS: address, prepaid, RTO, opt-out
+- Built, not tested: human takeover, reminder
+- Not built: per-brand settings, voice calls
+
+## AI usage log
+Claude (Anthropic) wrote the code and documents. I uploaded, configured, deployed and tested the app.
