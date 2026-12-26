@@ -29,7 +29,7 @@ def public(c): return {k:v for k,v in c.items() if k not in("key","ph","slots","
 def metrics():
     a=list(convs.values());n=len(a) or 1
     done=[c["resolved"]-c["created"] for c in a if c.get("resolved")]
-    return dict(contacted=len(a),resolved=len(done),rescued_pct=round(100*sum(c["status"]=="rescued" for c in a)/n,1),
+    return dict(contacted=len(a),resolved=len(done),rescued_pct=round(100*sum(c.get("outcome",{}).get("action") in ("reattempt","address","payment-mode") for c in a)/n,1),
         avg_minutes_to_resolve=round(sum(done)/len(done)/60,1) if done else 0)
 def background():
     key,wait=os.getenv("TMS_KEY"),int(os.getenv("REMIND_AFTER","1800"));last=0
@@ -37,7 +37,7 @@ def background():
         try:
             if key and time.time()-last>300:
                 last=time.time()
-                for n in list(TMS(key).ndrs())[:int(os.getenv("PILOT_LIMIT","50"))]: open_conv(n,key)
+                for _,n in zip(range(int(os.getenv("PILOT_LIMIT","50"))),TMS(key).ndrs()): open_conv(n,key)
             with lock:
                 for c in list(convs.values()):
                     if c["status"]!="waiting" or time.time()-c.get("reminded",c["created"])<wait: continue
@@ -86,5 +86,3 @@ class H(BaseHTTPRequestHandler):
 if __name__=="__main__":
     threading.Thread(target=background,daemon=True).start()
     ThreadingHTTPServer(("0.0.0.0",int(os.getenv("PORT","8000"))),H).serve_forever()
-
-Find it and replace it
