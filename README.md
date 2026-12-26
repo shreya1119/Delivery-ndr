@@ -15,6 +15,4 @@ Ops console token: demo-desk-2026
 - Tested only locally with a fake TMS: address, prepaid, RTO, opt-out
 - Built, not tested: human takeover, reminder
 - Not built: per-brand settings, voice calls
-
-## AI usage log
-Claude (Anthropic) wrote the code and documents. I uploaded, configured, deployed and tested the app.
+  
